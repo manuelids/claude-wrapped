@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Wrapped</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: #060A1C;
+  --panel: rgba(12, 20, 48, .72);
+  --main: #38C8FF;
+  --second: #E8EEF8;
+  --accent: #FF8A3D;
+  --green: #4BE3A0;
+  --soft: rgba(232, 238, 248, .62);
+  --line: rgba(56, 200, 255, .22);
+  --track: rgba(232, 238, 248, .12);
+  --display: "Chakra Petch", system-ui, sans-serif;
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--ground); color: var(--second); font-family: var(--sans); }
+body { min-height: 100vh; overflow-x: hidden; }
+
+/* ---------- backdrop: one starfield + one grid for the whole page, so motion never resets ---------- */
+#sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.neb { position: fixed; inset: -20%; z-index: 0; pointer-events: none;
+  background: radial-gradient(40% 30% at 20% 25%, rgba(56,200,255,.16), transparent 70%),
+              radial-gradient(35% 28% at 85% 60%, rgba(255,138,61,.10), transparent 70%),
+              radial-gradient(50% 35% at 50% 100%, rgba(75,227,160,.08), transparent 70%); }
+.grid { position: fixed; left: -50%; right: -50%; bottom: 0; height: 42vh; z-index: 0; pointer-events: none;
+  transform-origin: 50% 100%; transform: perspective(420px) rotateX(64deg);
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 64px 64px; animation: road 3s linear infinite;
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 95%); mask-image: linear-gradient(to top, #000 10%, transparent 95%); }
+@keyframes road { to { background-position: 0 64px, 0 0; } }
+
+/* ---------- page layout ---------- */
+main { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 28px 16px 80px; }
+.top { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  width: min(440px, 100%); margin: 0 auto; padding: 20px 16px 0; font-family: var(--mono); font-size: 12px; color: var(--soft); }
+.btn { font: 600 13px var(--mono); color: var(--ground); background: var(--main); border: 0; border-radius: 999px; padding: 9px 16px; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--second); border: 1px solid var(--line); }
+
+/* ---------- card ---------- */
+.card { position: relative; width: min(440px, 100%); aspect-ratio: 9 / 16; container-type: inline-size; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 22px; background: var(--panel); backdrop-filter: blur(3px);
+  padding: 9cqw 8cqw; display: flex; flex-direction: column; }
+.card::before, .card::after { content: ""; position: absolute; width: 7cqw; height: 7cqw; border: 2px solid var(--main); opacity: .7; }
+.card::before { top: 3.5cqw; left: 3.5cqw; border-right: 0; border-bottom: 0; }
+.card::after { bottom: 3.5cqw; right: 3.5cqw; border-left: 0; border-top: 0; }
+.eyebrow { font: 600 3.4cqw var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--main); }
+.eyebrow::before { content: "// "; color: var(--accent); }
+.huge { font: 700 23cqw/0.95 var(--display); letter-spacing: -.02em; color: var(--second); text-shadow: 0 0 6cqw rgba(56,200,255,.45); margin-top: 3cqw; }
+.big { font: 700 11cqw/1 var(--display); margin-top: 3cqw; }
+.line { font: 600 6cqw/1.2 var(--display); margin-top: 2cqw; }
+.sub { font-size: 3.9cqw; line-height: 1.45; color: var(--soft); margin-top: 2.5cqw; }
+.sub b { color: var(--second); font-weight: 600; }
+.hud { font: 400 3cqw var(--mono); color: var(--soft); }
+.spacer { flex: 1; }
+.fx { opacity: 0; transform: translateY(4cqw); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+.in .fx { opacity: 1; transform: none; }
+.in .fx.d1 { transition-delay: .15s; } .in .fx.d2 { transition-delay: .35s; } .in .fx.d3 { transition-delay: .55s; } .in .fx.d4 { transition-delay: .8s; } .in .fx.d5 { transition-delay: 1.1s; }
+
+/* planet (hero + persona only) */
+.planet { position: absolute; border-radius: 50%; background: radial-gradient(circle at 32% 30%, #9be6ff, var(--main) 38%, #0b3a6e 75%, #061230); box-shadow: 0 0 10cqw rgba(56,200,255,.35); }
+.ring { position: absolute; border: 1.2cqw solid rgba(255,138,61,.75); border-radius: 50%; transform: rotate(-18deg) scaleY(.28); }
+.orbit { animation: bob 6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-2cqw); } }
+
+/* chat bubbles */
+.chat { display: flex; flex-direction: column; gap: 2.4cqw; margin-top: 7cqw; }
+.bub { max-width: 72%; padding: 2.6cqw 3.6cqw; border-radius: 4cqw; font-size: 3.6cqw; opacity: 0; transform: scale(.85); }
+.bub.me { align-self: flex-end; background: var(--main); color: var(--ground); border-bottom-right-radius: 1cqw; }
+.bub.ai { align-self: flex-start; background: rgba(232,238,248,.1); border: 1px solid var(--line); border-bottom-left-radius: 1cqw; }
+.in .bub { animation: pop .45s cubic-bezier(.2,1.4,.4,1) forwards; }
+.in .bub:nth-child(2) { animation-delay: .6s; } .in .bub:nth-child(3) { animation-delay: 1.6s; }
+.dots span { display: inline-block; width: 1.6cqw; height: 1.6cqw; margin: 0 .4cqw; border-radius: 50%; background: var(--second); animation: dot 1.2s infinite; }
+.dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { 0%, 60%, 100% { opacity: .25; transform: none; } 30% { opacity: 1; transform: translateY(-.8cqw); } }
+@keyframes pop { to { opacity: 1; transform: none; } }
+
+/* books */
+.books { display: flex; align-items: flex-end; gap: 1.2cqw; height: 30cqw; margin-top: 6cqw; }
+.book { width: 6cqw; border-radius: .8cqw; transform: scaleY(0); transform-origin: bottom; transition: transform .5s cubic-bezier(.2,1.3,.4,1); }
+.in .book { transform: none; }
+
+/* model bars */
+.rows { display: flex; flex-direction: column; gap: 3.2cqw; margin-top: 7cqw; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 1cqw 3cqw; font-size: 4cqw; }
+.row .bar { grid-column: 1 / -1; height: 2.2cqw; border-radius: 2cqw; background: var(--track); overflow: hidden; }
+.row .bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--soft); transition: width 1s cubic-bezier(.2,.8,.2,1); }
+.row.first .bar i { background: linear-gradient(90deg, var(--main), var(--green)); }
+.in .row .bar i { width: var(--v); }
+.champ { display: flex; align-items: center; gap: 3cqw; margin-top: 4cqw; }
+.crown { width: 12cqw; transform: translateY(-14cqw) rotate(-20deg); opacity: 0; }
+.in .crown { animation: crown .8s .5s cubic-bezier(.3,1.5,.5,1) forwards; }
+@keyframes crown { to { transform: none; opacity: 1; } }
+.spark { animation: spark 2.4s ease-in-out infinite; transform-origin: center; }
+@keyframes spark { 50% { transform: scale(.6); opacity: .5; } }
+
+/* category tags */
+.tags { display: flex; flex-wrap: wrap; gap: 3cqw; margin-top: 8cqw; }
+.tag { font: 700 5.6cqw var(--display); padding: 2.4cqw 4.4cqw; border-radius: 999px; border: 2px solid var(--c); color: var(--c); opacity: 0; transform: scale(.6) rotate(var(--r)); }
+.tag.fill { background: var(--c); color: var(--ground); }
+.in .tag { animation: tagin .5s cubic-bezier(.2,1.5,.4,1) forwards; animation-delay: calc(var(--i) * .14s + .3s); }
+@keyframes tagin { to { opacity: 1; transform: rotate(var(--r)); } }
+
+/* rhythm */
+.streak { display: flex; align-items: center; gap: 4cqw; margin-top: 5cqw; }
+.flame { width: 22cqw; filter: drop-shadow(0 0 4cqw rgba(255,138,61,.6)); animation: flick 1.1s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes flick { 50% { transform: scale(1.05, .95) rotate(2deg); } }
+.months { display: flex; align-items: flex-end; gap: 1.2cqw; height: 26cqw; margin-top: 7cqw; }
+.mon { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1cqw; height: 100%; justify-content: flex-end; font: 400 2.6cqw var(--mono); color: var(--soft); }
+.mon i { width: 100%; height: var(--v); border-radius: 1cqw 1cqw .3cqw .3cqw; background: var(--track); transform: scaleY(0); transform-origin: bottom; transition: transform .7s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--i) * .05s); }
+.mon.hot i { background: linear-gradient(to top, var(--accent), #ffc07a); }
+.in .mon i { transform: none; }
+
+/* team consoles */
+.consoles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.6cqw; margin-top: 6cqw; }
+.con { aspect-ratio: 1 / .78; border: 1px solid var(--line); border-radius: 1.4cqw; background: rgba(6,10,28,.8); padding: 1.2cqw; display: flex; flex-direction: column; gap: .8cqw; opacity: 0; transform: translateY(2cqw); }
+.in .con { animation: pop .4s ease forwards; animation-delay: calc(var(--i) * .06s); }
+.con b { width: 1.4cqw; height: 1.4cqw; border-radius: 50%; background: var(--green); animation: led 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.23s); }
+.con s { height: .7cqw; border-radius: 1cqw; background: var(--main); opacity: .55; width: 20%; animation: type 2.2s ease-in-out infinite; animation-delay: calc(var(--i) * -.37s); }
+.con s + s { background: var(--soft); animation-duration: 2.8s; }
+@keyframes led { 50% { opacity: .3; } }
+@keyframes type { 0% { width: 10%; } 70%, 100% { width: 85%; } }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; margin-top: 6cqw; }
+.stat { border: 1px solid var(--line); border-radius: 3cqw; padding: 3cqw; }
+.stat .n { font: 700 7cqw var(--display); color: var(--main); }
+.stat .l { font-size: 3.2cqw; color: var(--soft); margin-top: .6cqw; }
+.stat.wide { grid-column: 1 / -1; }
+
+/* commits */
+.duo { display: flex; align-items: center; gap: 5cqw; margin-top: 6cqw; }
+.ringc { width: 34cqw; height: 34cqw; position: relative; flex: none; }
+.ringc svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ringc circle { fill: none; stroke-width: 9; }
+.ringc .arc { stroke: url(#rg); stroke-linecap: round; stroke-dasharray: 264; stroke-dashoffset: 264; transition: stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1) .3s; }
+.in .ringc .arc { stroke-dashoffset: var(--off); }
+.ringc span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 9cqw var(--display); }
+.chips { display: flex; align-items: center; gap: 2cqw; }
+.chip { display: flex; align-items: center; gap: 1.6cqw; font: 600 4cqw var(--display); border: 1px solid var(--line); border-radius: 999px; padding: 1.2cqw 3cqw 1.2cqw 1.2cqw; }
+.chip svg { width: 7cqw; height: 7cqw; }
+.plus { font: 700 6cqw var(--display); color: var(--accent); }
+
+/* persona */
+.persona-icon { width: 30cqw; height: 30cqw; margin-top: 8cqw; }
+.persona-name { font: 700 12cqw/1 var(--display); margin-top: 3cqw; background: linear-gradient(90deg, var(--main), var(--green) 60%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cta { font: 600 3.4cqw var(--mono); color: var(--accent); }
+
+/* ---------- story mode (#story): one 9:16 card at a time, Instagram-style ---------- */
+.bars { display: none; }
+body.story { overflow: hidden; }
+body.story .top { display: none; }
+body.story main { height: 100vh; padding: 0; justify-content: center; }
+body.story .card { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(100vw, calc(100vh * 9 / 16)); height: min(100vh, calc(100vw * 16 / 9)); border-radius: 0; border: 0;
+  /* stay clear of Reels/TikTok overlays: top 13%, bottom 22%, right 11% */
+  padding: 22cqw 15cqw 39cqw 8cqw; }
+body.story .card.active { display: flex; }
+body.story .bars { display: flex; gap: 4px; position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; width: min(calc(100vw - 20px), calc(100vh * 9 / 16 - 20px)); }
+.bars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(232,238,248,.25); overflow: hidden; }
+.bars i b { display: block; height: 100%; width: 0; background: var(--second); }
+.bars i.done b { width: 100%; }
+.exit { display: none; position: fixed; top: 22px; right: 14px; z-index: 6; }
+body.story .exit { display: block; }
+body.story .tap { position: fixed; inset: 0; z-index: 4; display: block; }
+.tap { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
+}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="neb"></div>
+<div class="grid"></div>
+<div class="top"><span id="topLabel"></span><button class="btn" id="storyBtn"></button></div>
+<div class="bars" id="bars"></div>
+<button class="btn ghost exit" id="exitBtn"></button>
+<div class="tap" id="tap"></div>
+<main id="cards"></main>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#38C8FF"/><stop offset="1" stop-color="#4BE3A0"/></linearGradient>
+</defs></svg>
+
+<script>
+const D = __WRAPPED_DATA__;
+const L = D.lang === "en" ? "en" : "es";
+const esc = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+document.documentElement.lang = L;
+
+const T = {
+  es: {
+    story: "Modo historia", exit: "Salir", top: "claude wrapped",
+    heroEye: "claude wrapped", heroTitle: y => `Tu ${y} con Claude`,
+    heroSub: n => n ? `${n}, este fue tu año construyendo con IA.` : "Este fue tu año construyendo con IA.",
+    heroHint: "Desliza para ver tu año",
+    sesEye: "sesiones", sesLine: "conversaciones con Claude",
+    sesSub: (p, w) => `<b>${p}</b> prompts · <b>${w}</b> palabras escritas por ti`,
+    chat: ["¿Me ayudas con esto?", "Claro, vamos."],
+    tokEye: "tokens", tokLine: "tokens escritos por Claude",
+    tokSub: n => `Eso son unas <b>${n}</b> novelas de texto.`,
+    tokCache: c => `${c} tokens releídos desde caché`,
+    modEye: "modelos", modLine: "Tu modelo campeón", modSub: s => `<b>${s}%</b> de todas tus respuestas`,
+    catEye: "géneros", catLine: "Tus géneros del año", catSub: "Lo que construimos juntos.",
+    rhyEye: "racha", rhyLine: "días seguidos de racha",
+    rhySub: (a, t) => `<b>${a}</b> días activos · <b>${t}</b> respuestas en tu día más intenso`,
+    teamEye: "equipo de agentes", teamLine: "sesiones de Claude trabajando a la vez",
+    teamDay: "sesiones en un solo día", teamAvg: "sesiones por día activo", teamSub: "subagentes lanzados",
+    gitEye: "commits", gitLine: "commits este año", gitCo: "co-escritos con Claude",
+    gitLines: (a, r) => `<b>+${a}</b> / <b>−${r}</b> líneas`, gitPrs: p => `<b>${p}</b> PRs mergeados`,
+    you: "Tú",
+    perEye: "tu arquetipo", perLine: "Este año fuiste",
+    cta: "Genera el tuyo → /claude-wrapped",
+    persona: {
+      conductor: ["El Director de Orquesta", "Nunca trabajas con un solo agente: diriges varios a la vez y los haces sonar en armonía."],
+      detective: ["El Detective", "Antes de tocar una línea, lees, buscas y entiendes. Ninguna pista se te escapa."],
+      artisan: ["El Artesano", "Lo tuyo es construir: archivo a archivo, edición a edición, con tus propias manos y las de Claude."],
+      operator: ["El Operador", "La terminal es tu cabina de mando. Builds, scripts y deploys bajo control."],
+      explorer: ["El Explorador", "Probaste todo en el navegador: si no lo viste funcionar, no estaba terminado."],
+      nightowl: ["El Búho Nocturno", "Tus mejores ideas llegan cuando el resto duerme."],
+    },
+  },
+  en: {
+    story: "Story mode", exit: "Exit", top: "claude wrapped",
+    heroEye: "claude wrapped", heroTitle: y => `Your ${y} with Claude`,
+    heroSub: n => n ? `${n}, this was your year building with AI.` : "This was your year building with AI.",
+    heroHint: "Scroll to see your year",
+    sesEye: "sessions", sesLine: "conversations with Claude",
+    sesSub: (p, w) => `<b>${p}</b> prompts · <b>${w}</b> words written by you`,
+    chat: ["Can you help me with this?", "Sure, let's go."],
+    tokEye: "tokens", tokLine: "tokens written by Claude",
+    tokSub: n => `That is about <b>${n}</b> novels of text.`,
+    tokCache: c => `${c} tokens re-read from cache`,
+    modEye: "models", modLine: "Your champion model", modSub: s => `<b>${s}%</b> of all your replies`,
+    catEye: "genres", catLine: "Your genres of the year", catSub: "What we built together.",
+    rhyEye: "streak", rhyLine: "day streak",
+    rhySub: (a, t) => `<b>${a}</b> active days · <b>${t}</b> replies on your busiest day`,
+    teamEye: "agent team", teamLine: "Claude sessions working at once",
+    teamDay: "sessions in a single day", teamAvg: "sessions per active day", teamSub: "subagents launched",
+    gitEye: "commits", gitLine: "commits this year", gitCo: "co-written with Claude",
+    gitLines: (a, r) => `<b>+${a}</b> / <b>−${r}</b> lines`, gitPrs: p => `<b>${p}</b> PRs merged`,
+    you: "You",
+    perEye: "your archetype", perLine: "This year you were",
+    cta: "Make yours → /claude-wrapped",
+    persona: {
+      conductor: ["The Conductor", "You never work with just one agent: you lead several at once and keep them in tune."],
+      detective: ["The Detective", "Before touching a line you read, search and understand. No clue gets past you."],
+      artisan: ["The Artisan", "You build: file by file, edit by edit, with your hands and Claude's."],
+      operator: ["The Operator", "The terminal is your cockpit. Builds, scripts and deploys under control."],
+      explorer: ["The Explorer", "You tried everything in the browser: if you didn't see it work, it wasn't done."],
+      nightowl: ["The Night Owl", "Your best ideas show up while everyone else sleeps."],
+    },
+  },
+}[L];
+
+const loc = L === "es" ? "de-DE" : "en-US";           // es: 1.279 / 79,4 - en: 1,279 / 79.4
+const num = n => Math.round(n || 0).toLocaleString(loc);
+const compact = n => {
+  const u = L === "es" ? [[1e9, " mil M"], [1e6, "M"], [1e3, "k"]] : [[1e9, "B"], [1e6, "M"], [1e3, "k"]];
+  for (const [v, s] of u) if (n >= v) return (n / v).toLocaleString(loc, { maximumFractionDigits: 1 }) + s;
+  return num(n);
+};
+
+/* ---------- small original drawings ---------- */
+const crownSvg = `<svg class="crown" viewBox="0 0 60 44"><path d="M4 38 L8 10 L20 24 L30 4 L40 24 L52 10 L56 38 Z" fill="#FF8A3D" stroke="#ffc07a" stroke-width="2" stroke-linejoin="round"/><circle cx="30" cy="4" r="3.5" fill="#E8EEF8"/><rect x="4" y="36" width="52" height="6" rx="2" fill="#ffc07a"/></svg>`;
+const sparkSvg = (x, y, s) => `<svg class="spark" style="position:absolute;left:${x}cqw;top:${y}cqw;width:${s}cqw" viewBox="0 0 20 20"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z" fill="#E8EEF8"/></svg>`;
+const flameSvg = `<svg class="flame" viewBox="0 0 64 80"><path d="M32 2 C40 18 58 28 58 50 C58 66 46 78 32 78 C18 78 6 66 6 50 C6 38 14 30 18 22 C20 32 24 36 28 36 C26 24 26 12 32 2 Z" fill="#FF8A3D"/><path d="M32 34 C38 44 46 50 46 60 C46 70 40 76 32 76 C24 76 18 70 18 60 C18 54 22 50 24 46 C26 52 28 54 30 54 C29 46 29 40 32 34 Z" fill="#ffd27a"/></svg>`;
+/* original co-author mark: a console tile with a prompt chevron and cursor (not any company's logo) */
+const aiMark = `<svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="8" fill="#38C8FF"/><path d="M9 11 L15 16 L9 21" fill="none" stroke="#060A1C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="19" width="7" height="3" rx="1.5" fill="#060A1C"/></svg>`;
+const youMark = `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#FF8A3D"/><circle cx="16" cy="13" r="5" fill="#060A1C"/><path d="M7 26 C9 20 23 20 25 26" fill="#060A1C"/></svg>`;
+const personaIcon = {
+  conductor: `<path d="M18 90 L78 22" stroke="#E8EEF8" stroke-width="5" stroke-linecap="round"/><circle cx="80" cy="20" r="7" fill="#FF8A3D"/><path d="M30 40 q8 -10 16 0 M54 70 q8 -10 16 0 M24 62 q6 -8 12 0" stroke="#38C8FF" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  detective: `<circle cx="44" cy="44" r="24" stroke="#38C8FF" stroke-width="7" fill="rgba(56,200,255,.12)"/><path d="M62 62 L86 86" stroke="#FF8A3D" stroke-width="10" stroke-linecap="round"/>`,
+  artisan: `<path d="M20 80 L60 40" stroke="#E8EEF8" stroke-width="8" stroke-linecap="round"/><rect x="52" y="14" width="34" height="20" rx="4" transform="rotate(45 69 24)" fill="#FF8A3D"/><path d="M18 30 l6 6 M30 18 l-6 6" stroke="#38C8FF" stroke-width="4" stroke-linecap="round"/>`,
+  operator: `<rect x="8" y="16" width="84" height="66" rx="10" fill="rgba(56,200,255,.12)" stroke="#38C8FF" stroke-width="5"/><path d="M24 40 L38 50 L24 60" stroke="#E8EEF8" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="46" y="56" width="22" height="6" rx="3" fill="#FF8A3D"/>`,
+  explorer: `<circle cx="50" cy="50" r="38" stroke="#38C8FF" stroke-width="6" fill="rgba(56,200,255,.1)"/><path d="M50 22 L60 50 L50 78 L40 50 Z" fill="#FF8A3D"/><circle cx="50" cy="50" r="5" fill="#E8EEF8"/>`,
+  nightowl: `<path d="M64 14 A36 36 0 1 0 86 62 A28 28 0 1 1 64 14 Z" fill="#E8EEF8"/><circle cx="24" cy="24" r="3" fill="#FF8A3D"/><circle cx="84" cy="30" r="2.5" fill="#38C8FF"/>`,
+};
+
+/* ---------- cards ---------- */
+const cards = [];
+const add = (id, html) => cards.push(`<section class="card" data-id="${id}">${html}</section>`);
+const planet = (x, y, size, ring) => `<div class="orbit" style="position:absolute;left:${x}cqw;top:${y}cqw;width:${size}cqw;height:${size}cqw">
+  ${ring ? `<div class="ring" style="left:${-size * .35}cqw;top:${size * .1}cqw;width:${size * 1.7}cqw;height:${size * .8}cqw"></div>` : ""}
+  <div class="planet" style="inset:0"></div></div>`;
+
+add("intro", `
+  <div class="eyebrow fx">${T.heroEye}</div>
+  ${planet(46, 30, 40, true)}
+  <div class="spacer"></div>
+  <div class="huge fx d1" style="font-size:16cqw">${T.heroTitle(D.year)}</div>
+  <div class="sub fx d2">${T.heroSub(esc(D.name))}</div>
+  <div class="hud fx d3" style="margin-top:6cqw">▸ ${T.heroHint}</div>`);
+
+add("sesiones", `
+  <div class="eyebrow fx">${T.sesEye}</div>
+  <div class="huge fx d1" data-count="${D.sessions}">0</div>
+  <div class="line fx d2">${T.sesLine}</div>
+  <div class="chat">
+    <div class="bub me">${T.chat[0]}</div>
+    <div class="bub ai"><span class="dots"><span></span><span></span><span></span></span></div>
+    <div class="bub ai">${T.chat[1]}</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="sub fx d3">${T.sesSub(num(D.prompts), num(D.words))}</div>`);
+
+const novels = Math.max(1, Math.round(D.tokens.output / 130000));
+const bookCols = ["#38C8FF", "#4BE3A0", "#FF8A3D", "#E8EEF8", "#7aa7ff"];
+add("tokens", `
+  <div class="eyebrow fx">${T.tokEye}</div>
+  <div class="huge fx d1">${compact(D.tokens.output)}</div>
+  <div class="line fx d2">${T.tokLine}</div>
+  <div class="books">${Array.from({ length: 11 }, (_, i) => `<div class="book" style="height:${60 + ((i * 37) % 40)}%;background:${bookCols[i % 5]};transition-delay:${.4 + i * .07}s"></div>`).join("")}</div>
+  <div class="spacer"></div>
+  <div class="sub fx d3">${T.tokSub(num(novels))}</div>
+  ${D.tokens.cache_read ? `<div class="hud fx d4" style="margin-top:2cqw">${T.tokCache(compact(D.tokens.cache_read))}</div>` : ""}`);
+
+if (D.models && D.models.length) {
+  const max = D.models[0].count;
+  add("modelos", `
+    <div class="eyebrow fx">${T.modEye}</div>
+    <div class="line fx d1" style="margin-top:4cqw">${T.modLine}</div>
+    <div class="champ" style="position:relative">${crownSvg}<div class="big fx d2" style="margin:0">${D.models[0].name}</div>${sparkSvg(70, -4, 5)}${sparkSvg(80, 8, 3.5)}</div>
+    <div class="sub fx d3">${T.modSub(D.models[0].share)}</div>
+    <div class="rows">${D.models.map((m, i) => `<div class="row fx d${Math.min(5, i + 2)} ${i ? "" : "first"}"><span>${esc(m.name)}</span><span class="hud">${m.share}%</span><div class="bar"><i style="--v:${Math.max(3, 100 * m.count / max)}%"></i></div></div>`).join("")}</div>`);
+}
+
+if (D.categories && D.categories.length) {
+  const cols = ["#38C8FF", "#4BE3A0", "#FF8A3D", "#E8EEF8"];
+  add("categorias", `
+    <div class="eyebrow fx">${T.catEye}</div>
+    <div class="line fx d1" style="margin-top:4cqw;font-size:9cqw">${T.catLine}</div>
+    <div class="tags">${D.categories.map((c, i) => `<span class="tag ${i % 2 ? "" : "fill"}" style="--c:${cols[i % 4]};--i:${i};--r:${[-4, 3, -2, 5, -3, 2, -5, 4][i % 8]}deg">${esc(c)}</span>`).join("")}</div>
+    <div class="spacer"></div>
+    <div class="sub fx d4">${T.catSub}</div>`);
+}
+
+{
+  const mMax = Math.max(1, ...D.months.map(m => m[1]));
+  const hot = D.months.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+  const mName = m => new Intl.DateTimeFormat(L, { month: "narrow" }).format(new Date(2026, m - 1, 15));
+  add("ritmo", `
+    <div class="eyebrow fx">${T.rhyEye}</div>
+    <div class="streak">${flameSvg}<div class="huge fx d1" style="margin:0" data-count="${D.streak}">0</div></div>
+    <div class="line fx d2">${T.rhyLine}</div>
+    <div class="months">${D.months.map(([m, v], i) => `<div class="mon ${m === hot ? "hot" : ""}" style="--i:${i}"><i style="--v:${Math.max(2, 100 * v / mMax)}%"></i>${mName(m)}</div>`).join("")}</div>
+    <div class="spacer"></div>
+    <div class="sub fx d3">${T.rhySub(num(D.active_days), num(D.top_day_responses))}</div>`);
+}
+
+{
+  const a = D.agents, n = Math.max(1, Math.min(24, a.peak_parallel));
+  add("equipo", `
+    <div class="eyebrow fx">${T.teamEye}</div>
+    <div class="huge fx d1" data-count="${a.peak_parallel}">0</div>
+    <div class="line fx d2">${T.teamLine}</div>
+    <div class="consoles">${Array.from({ length: n }, (_, i) => `<div class="con" style="--i:${i}"><b style="--i:${i}"></b><s style="--i:${i}"></s><s style="--i:${i + 3}"></s></div>`).join("")}</div>
+    <div class="spacer"></div>
+    <div class="stats">
+      <div class="stat fx d3"><div class="n">${num(a.max_sessions_day)}</div><div class="l">${T.teamDay}</div></div>
+      <div class="stat fx d3"><div class="n">${a.avg_sessions_day.toLocaleString(loc)}</div><div class="l">${T.teamAvg}</div></div>
+      ${a.subagents ? `<div class="stat wide fx d4"><div class="n">${num(a.subagents)}</div><div class="l">${T.teamSub}</div></div>` : ""}
+    </div>`);
+}
+
+if (D.git && D.git.commits) {
+  const g = D.git, off = 264 * (1 - g.coauthored_pct / 100);
+  add("commits", `
+    <div class="eyebrow fx">${T.gitEye}</div>
+    <div class="huge fx d1" data-count="${g.commits}">0</div>
+    <div class="line fx d2">${T.gitLine}</div>
+    <div class="duo">
+      <div class="ringc" style="--off:${off}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="rgba(232,238,248,.12)"/><circle class="arc" cx="50" cy="50" r="42"/></svg><span>${g.coauthored_pct}%</span></div>
+      <div><div class="chips fx d3"><span class="chip">${youMark}${T.you}</span><span class="plus">+</span><span class="chip">${aiMark}Claude</span></div>
+      <div class="sub fx d3">${T.gitCo}</div></div>
+    </div>
+    <div class="spacer"></div>
+    <div class="sub fx d4">${T.gitLines(compact(g.added), compact(g.removed))}${g.prs_merged ? " · " + T.gitPrs(num(g.prs_merged)) : ""}</div>`);
+}
+
+{
+  const [name, desc] = T.persona[D.persona] || T.persona.conductor;
+  add("persona", `
+    <div class="eyebrow fx">${T.perEye}</div>
+    ${planet(66, 26, 22, false)}
+    <svg class="persona-icon fx d1" viewBox="0 0 100 100">${personaIcon[D.persona] || personaIcon.conductor}</svg>
+    <div class="line fx d2" style="margin-top:6cqw">${T.perLine}</div>
+    <div class="persona-name fx d3">${name}</div>
+    <div class="sub fx d4">${desc}</div>
+    <div class="spacer"></div>
+    <div class="cta fx d5">${T.cta}</div>`);
+}
+
+const main = document.getElementById("cards");
+main.innerHTML = cards.join("");
+const els = [...main.children];
+
+/* counters */
+function play(card) {
+  if (card.classList.contains("in")) return;
+  card.classList.add("in");
+  card.querySelectorAll("[data-count]").forEach(el => {
+    const to = +el.dataset.count, t0 = performance.now(), dur = 1400;
+    const step = now => { const k = Math.min(1, (now - t0) / dur); el.textContent = num(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && play(e.target)), { threshold: .35 });
+els.forEach(c => io.observe(c));
+
+/* ---------- starfield (drifts forever, never resets) ---------- */
+const sky = document.getElementById("sky"), g = sky.getContext("2d");
+let stars = [];
+function seed() {
+  sky.width = innerWidth * devicePixelRatio; sky.height = innerHeight * devicePixelRatio;
+  let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  stars = Array.from({ length: 220 }, () => ({ x: r(), y: r(), z: .3 + r() * .7, tw: r() * 6.28 }));
+}
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function draw(now) {
+  const w = sky.width, h = sky.height, t = now / 1000;
+  g.clearRect(0, 0, w, h);
+  for (const st of stars) {
+    const x = ((st.x * w - t * 6 * st.z * devicePixelRatio) % w + w) % w;
+    const y = ((st.y * h + t * 9 * st.z * devicePixelRatio) % h + h) % h;
+    g.globalAlpha = .35 + .45 * st.z * (.75 + .25 * Math.sin(t * .8 + st.tw));
+    g.fillStyle = st.z > .9 ? "#9be6ff" : "#E8EEF8";
+    g.fillRect(x, y, 1.6 * st.z * devicePixelRatio, 1.6 * st.z * devicePixelRatio);
+  }
+  if (!still) requestAnimationFrame(draw);
+}
+seed(); addEventListener("resize", seed); requestAnimationFrame(draw);
+
+/* ---------- story mode ---------- */
+const DUR = 5500;
+const bars = document.getElementById("bars");
+bars.innerHTML = els.map(() => "<i><b></b></i>").join("");
+let idx = 0, start = 0, paused = false, pausedAt = 0, raf = 0;
+document.getElementById("storyBtn").textContent = T.story;
+document.getElementById("exitBtn").textContent = T.exit;
+document.getElementById("topLabel").textContent = T.top + " · " + D.year;
+
+function show(i) {
+  idx = Math.max(0, Math.min(els.length - 1, i));
+  els.forEach((c, k) => { c.classList.toggle("active", k === idx); if (k === idx) { c.classList.remove("in"); void c.offsetWidth; play(c); } });
+  [...bars.children].forEach((b, k) => { b.classList.toggle("done", k < idx); b.firstChild.style.width = k < idx ? "100%" : "0"; });
+  start = performance.now();
+}
+function tick(now) {
+  if (!document.body.classList.contains("story")) return;
+  if (!paused) {
+    const k = (now - start) / DUR;
+    bars.children[idx].firstChild.style.width = Math.min(100, k * 100) + "%";
+    if (k >= 1) { if (idx < els.length - 1) show(idx + 1); else paused = true; }
+  }
+  raf = requestAnimationFrame(tick);
+}
+function enter() { document.body.classList.add("story"); show(0); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
+function leave() { document.body.classList.remove("story"); els.forEach(c => c.classList.remove("active")); cancelAnimationFrame(raf); }
+const sync = () => (location.hash === "#story" ? enter() : leave());
+addEventListener("hashchange", sync); sync();
+document.getElementById("storyBtn").onclick = () => (location.hash = "story");
+document.getElementById("exitBtn").onclick = () => history.replaceState(null, "", location.pathname + location.search) || leave();
+
+const tap = document.getElementById("tap");
+let downAt = 0;
+tap.addEventListener("pointerdown", () => { downAt = performance.now(); paused = true; pausedAt = downAt; });
+tap.addEventListener("pointerup", e => {
+  const held = performance.now() - downAt; paused = false; start += performance.now() - pausedAt;
+  if (held < 250) show(idx + (e.clientX < innerWidth / 3 ? -1 : 1));
+});
+addEventListener("keydown", e => {
+  if (!document.body.classList.contains("story")) return;
+  if (e.key === "ArrowRight" || e.key === " ") show(idx + 1);
+  if (e.key === "ArrowLeft") show(idx - 1);
+  if (e.key === "Escape") document.getElementById("exitBtn").click();
+});
+</script>
+</body>
+</html>
