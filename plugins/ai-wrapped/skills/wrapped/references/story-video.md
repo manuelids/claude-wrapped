@@ -5,11 +5,14 @@ Use this when the user wants their Wrapped as a video. It turns the same `wrappe
 
 ## Where to make it
 
+- **Default: `--video`.** `wrapped_stats.py --data wrapped.json --video claude-wrapped.mp4` films the page's
+  `#video` mode (story mode on a virtual clock, no page chrome) in headless Chromium and encodes an
+  H.264 MP4. It follows this spec already; no extra work is needed.
 - **An artifact type that makes video** (for example a "Motion" type, found with the Artifact tool's
   `quickstart` / types listing): create one from the type, follow its own instructions for files and
   stores, and use the spec below for the content. That type's rules win over this file where they differ.
-- **Nothing like that available:** open the Wrapped page with `#story` on a phone-sized window and
-  record the screen. Say so plainly; do not hand-roll a video encoder.
+- **Neither available** (no Playwright and the user does not want to install it): open the Wrapped page
+  with `#story` on a phone-sized window and record the screen.
 
 ## Film spec
 

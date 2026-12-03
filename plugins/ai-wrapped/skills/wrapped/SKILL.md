@@ -42,9 +42,26 @@ is computed locally from `~/.claude/projects/**/*.jsonl` and, optionally, git.
      and give the link. Tell the user `#story` at the end of the URL switches to story mode.
    - Otherwise give the absolute path of the HTML file and say to open it in a browser.
 
-5. **Offer the video** in one line: a 9:16 story video for Instagram / TikTok. If the user wants it, follow
-   [references/story-video.md](references/story-video.md). Without a video-capable artifact type, the
-   fallback is `#story` mode recorded with the phone or a screen recorder.
+5. **Offer the video** in one line: a 9:16 story video for Instagram / TikTok (about 35 s, 1080x1920,
+   30 fps, no sound). If the user wants it, render it from the summary you already checked, so the
+   transcripts are not scanned again:
+
+   ```bash
+   python "<skill dir>/scripts/wrapped_stats.py" --data wrapped.json --video claude-wrapped.mp4
+   ```
+
+   It films the page's story mode frame by frame in headless Chromium and takes two to three minutes.
+   It needs Playwright and ffmpeg. If the script stops with an install message, tell the user the exact
+   commands it printed and ask before installing anything:
+
+   ```bash
+   pip install playwright && python -m playwright install chromium
+   pip install imageio-ffmpeg        # only when ffmpeg is not on PATH
+   ```
+
+   Give the absolute path of the `.mp4` when it is done. An artifact type that makes video (such as a
+   Motion type) is an alternative when the user wants a hand-made film with music; follow
+   [references/story-video.md](references/story-video.md) for that.
 
 ## Privacy rules (always)
 

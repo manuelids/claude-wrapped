@@ -12,7 +12,12 @@ Usage:
   python wrapped_stats.py [--year 2026] [--repo PATH ...] [--author PATTERN]
                           [--lang es|en] [--name "Your name"] [--prs]
                           [--categories "Code,Research,DevOps,Bug Fixing,Testing,Architecture"]
-                          [--out wrapped.json] [--html wrapped.html]
+                          [--out wrapped.json] [--html wrapped.html] [--video wrapped.mp4]
+  python wrapped_stats.py --data wrapped.json --video wrapped.mp4   # re-render a saved summary
+
+--video films the story mode (1080x1920, 30 fps) with Playwright and encodes it with ffmpeg:
+  pip install playwright && python -m playwright install chromium
+  ffmpeg on PATH, or: pip install imageio-ffmpeg
 """
 import argparse
 import collections
@@ -21,8 +26,10 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, "..", "templates", "wrapped.html")
@@ -44,6 +51,9 @@ def parse_args():
     p.add_argument("--categories", default=DEFAULT_CATEGORIES, help="comma-separated work categories for the genres card")
     p.add_argument("--out", default="", help="write the JSON summary here (default: print it)")
     p.add_argument("--html", default="", help="also render the Wrapped page to this path")
+    p.add_argument("--video", default="", help="also film the 9:16 story as a video (.mp4 or .webm); needs Playwright + ffmpeg")
+    p.add_argument("--fps", type=int, default=30, help="video frame rate (default 30)")
+    p.add_argument("--data", default="", help="skip the scan and render from a JSON summary saved earlier with --out")
     return p.parse_args()
 
 
@@ -299,29 +309,98 @@ def persona(s):
     return max(scores, key=scores.get)
 
 
+def find_ffmpeg():
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
+
+
+def render_video(html, out, fps):
+    """Film the page's story mode frame by frame.
+
+    In #video mode the page runs on a virtual clock: each __step() moves the starfield, the story
+    timer, the counters and every CSS animation forward by exactly one frame, so the film is smooth
+    however slow each screenshot is.
+    """
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        sys.exit("--video needs Playwright:\n  pip install playwright\n  python -m playwright install chromium")
+    ff = find_ffmpeg()
+    if not ff:
+        sys.exit("--video needs ffmpeg: install it on PATH, or run  pip install imageio-ffmpeg")
+    if out.lower().endswith(".webm"):
+        codec = ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "30", "-pix_fmt", "yuv420p"]
+    else:
+        codec = ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
+    enc = subprocess.Popen([ff, "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(fps), "-c:v", "mjpeg", "-i", "-"]
+                           + codec + ["-r", str(fps), out], stdin=subprocess.PIPE)
+    frames = 0
+    print("Filming the story (about 35s of video)...", file=sys.stderr)
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 540, "height": 960}, device_scale_factor=2)  # 1080x1920 frames
+        page.goto(pathlib_uri(html) + "#video")
+        page.wait_for_function("window.__ready === true", timeout=30000)
+        page.evaluate("window.__start()")
+        while frames < fps * 120:
+            done = page.evaluate("dt => window.__step(dt)", 1000.0 / fps)
+            enc.stdin.write(page.screenshot(type="jpeg", quality=92))
+            frames += 1
+            if frames % (fps * 5) == 0:
+                print("  %ds filmed" % (frames // fps), file=sys.stderr)
+            if done:
+                break
+        browser.close()
+    enc.stdin.close()
+    if enc.wait() != 0:
+        sys.exit("ffmpeg failed to encode the video")
+    print("Video written to %s (%.1fs, 1080x1920)" % (os.path.abspath(out), frames / fps), file=sys.stderr)
+
+
+def pathlib_uri(path):
+    import pathlib
+    return pathlib.Path(path).resolve().as_uri()
+
+
 def main():
     args = parse_args()
-    s = collect(args)
-    if not s["responses"]:
-        sys.exit("No Claude Code activity found for %d in %s" % (args.year, args.projects))
-    s["git"] = collect_git(args)
-    s["persona"] = persona(s)
-    s["lang"] = args.lang
-    s["name"] = args.name
-    s["categories"] = [c.strip() for c in args.categories.split(",") if c.strip()][:8]
+    if args.data:
+        with open(args.data, encoding="utf-8") as f:
+            s = json.load(f)
+    else:
+        s = collect(args)
+        if not s["responses"]:
+            sys.exit("No Claude Code activity found for %d in %s" % (args.year, args.projects))
+        s["git"] = collect_git(args)
+        s["persona"] = persona(s)
+        s["lang"] = args.lang
+        s["name"] = args.name
+        s["categories"] = [c.strip() for c in args.categories.split(",") if c.strip()][:8]
     text = json.dumps(s, ensure_ascii=False, indent=1)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:
             f.write(text)
-    else:
+    elif not args.data:
         print(text)
-    if args.html:
+    html = args.html
+    if args.video and not html:
+        html = os.path.join(tempfile.mkdtemp(prefix="wrapped-"), "wrapped.html")
+    if html:
         with open(TEMPLATE, encoding="utf-8") as f:
             page = f.read()
         page = page.replace("__WRAPPED_DATA__", json.dumps(s, ensure_ascii=False).replace("</", "<\\/"))
-        with open(args.html, "w", encoding="utf-8") as f:
+        with open(html, "w", encoding="utf-8") as f:
             f.write(page)
-        print("Wrapped page written to " + os.path.abspath(args.html), file=sys.stderr)
+        if args.html:
+            print("Wrapped page written to " + os.path.abspath(html), file=sys.stderr)
+    if args.video:
+        render_video(html, args.video, args.fps)
 
 
 if __name__ == "__main__":
