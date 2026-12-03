@@ -1,5 +1,5 @@
 {
-  "name": "claude-wrapped",
+  "name": "ai-wrapped",
   "version": "1.0.0",
   "description": "Your year with Claude Code as a shareable Wrapped page and 9:16 story: sessions, tokens, top model, streak, agent team, commits and persona.",
   "author": { "name": "manuelids" },

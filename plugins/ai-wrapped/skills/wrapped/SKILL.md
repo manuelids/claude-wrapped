@@ -1,6 +1,6 @@
 ---
-name: claude-wrapped
-description: Build a Spotify-Wrapped-style year in review of the user's Claude Code usage - sessions, tokens, favourite model, work genres, streak, agent team, commits co-written with Claude and a persona archetype - as a shareable page with a 9:16 story mode, and optionally an Instagram/TikTok story video. Use when the user asks for their "Claude Wrapped", "AI Wrapped", "mi wrapped de IA", a year-in-review / recap of how they used Claude or Claude Code, or runs /claude-wrapped.
+name: wrapped
+description: Build a Spotify-Wrapped-style year in review of the user's Claude Code usage - sessions, tokens, favourite model, work genres, streak, agent team, commits co-written with Claude and a persona archetype - as a shareable page with a 9:16 story mode, and optionally an Instagram/TikTok story video. Use when the user asks for their "Claude Wrapped", "AI Wrapped", "mi wrapped de IA", a year-in-review / recap of how they used Claude or Claude Code, or runs /ai-wrapped:wrapped.
 ---
 
 # Claude Wrapped

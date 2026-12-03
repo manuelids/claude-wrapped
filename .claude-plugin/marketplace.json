@@ -1,11 +1,11 @@
 {
-  "name": "claude-wrapped",
+  "name": "ai-wrapped",
   "owner": { "name": "manuelids" },
   "metadata": { "description": "A Spotify-Wrapped-style year in review of your Claude Code usage." },
   "plugins": [
     {
-      "name": "claude-wrapped",
-      "source": "./plugins/claude-wrapped",
+      "name": "ai-wrapped",
+      "source": "./plugins/ai-wrapped",
       "description": "Your year with Claude Code as a shareable Wrapped page and 9:16 story: sessions, tokens, top model, streak, agent team, commits and persona.",
       "version": "1.0.0",
       "category": "fun"

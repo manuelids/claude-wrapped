@@ -36,7 +36,7 @@ Use this when the user wants their Wrapped as a video. It turns the same `wrappe
 | ritmo | 3.5 s | streak, active days | flame badge with gentle flicker and embers, counter |
 | equipo | 3.5 s | peak parallel sessions | grid of agent consoles, LEDs and typing lines |
 | commits | 3.5 s | commits, % co-written | ring filling, "Tú + Claude" chips |
-| persona | 4.5 s | archetype | archetype icon, gradient name, "/claude-wrapped" call to action |
+| persona | 4.5 s | archetype | archetype icon, gradient name, "github.com/manuelids/claude-wrapped" call to action |
 
 Skip a scene whose stat is missing (no git repo, no models) rather than showing a zero.
 

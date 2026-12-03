@@ -13,13 +13,13 @@ dates, no project or company names, no prompt text.
 
 ```
 /plugin marketplace add manuelids/claude-wrapped
-/plugin install claude-wrapped@claude-wrapped
+/plugin install ai-wrapped@ai-wrapped
 ```
 
 Then run it:
 
 ```
-/claude-wrapped:claude-wrapped
+/ai-wrapped:wrapped
 ```
 
 or just ask: *"make my Claude Wrapped"* / *"genera mi wrapped de IA"*. Claude runs the stats
@@ -32,7 +32,7 @@ The script needs only Python 3.8+ and the standard library:
 
 ```bash
 git clone https://github.com/manuelids/claude-wrapped
-cd claude-wrapped/plugins/claude-wrapped/skills/claude-wrapped
+cd claude-wrapped/plugins/ai-wrapped/skills/wrapped
 python scripts/wrapped_stats.py --lang en --repo ~/code/my-project --html ~/claude-wrapped.html
 ```
 
@@ -67,7 +67,7 @@ to move, hold to pause).
 
 ## En español
 
-Instala el plugin con los dos comandos de arriba y escribe `/claude-wrapped:claude-wrapped` o
+Instala el plugin con los dos comandos de arriba y escribe `/ai-wrapped:wrapped` o
 pídele a Claude *"genera mi wrapped de IA"*. Todo se calcula en tu equipo y la página solo muestra
 números: sin fechas, sin nombres de proyectos ni empresas.
 
